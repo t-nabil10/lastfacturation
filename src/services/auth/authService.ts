@@ -76,8 +76,13 @@ export async function requestAuthorizedAccess(
   if (!db) return { ok: false, error: 'Supabase n’est pas configuré. Utilisez le mode démonstration.' };
   const { data, error } = await db.auth.signInWithPassword({ email: workspaceId, password: accessCode });
   if (error || !data.user) return { ok: false, error: 'Connexion refusée : vérifiez l’email et le mot de passe.' };
+  // Rôle décidé par la base : administrateur, vendeur actif, ou refus.
+  const admin = (await db.rpc('is_admin')).data === true;
+  const seller = admin ? null : (await db.from('sellers').select('full_name,status').eq('user_id', data.user.id).maybeSingle()).data;
+  if (!admin && seller?.status !== 'actif') { await db.auth.signOut(); return { ok: false, error: 'Compte non autorisé ou désactivé.' }; }
+  if (!admin) { const company = (await db.from('company_settings').select('data').maybeSingle()).data; if (company) localStorage.setItem('fp_v2_company', JSON.stringify(company.data)); }
   const session: AuthSession = {
-    id: data.user.id, displayName: data.user.email ?? 'Administrateur', role: 'admin',
+    id: data.user.id, displayName: seller?.full_name ?? data.user.email ?? 'Administrateur', role: admin ? 'admin' : 'vendor',
     workspaceName: 'FacturationPro', mode: 'authorized', authenticatedAt: new Date().toISOString(),
   };
   writeLocal(SESSION_KEY, session);

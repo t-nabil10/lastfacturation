@@ -50,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const changeRole = useCallback((role: UserRole) => {
     setSession((current) => {
       if (!current) return null;
+      if (current.mode === 'authorized') return current; // rôle décidé par la base uniquement
       return switchSessionRole(current, role);
     });
   }, []);

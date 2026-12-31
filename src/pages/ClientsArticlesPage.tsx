@@ -1,3 +1,5 @@
+import { useCan } from '../services/permissions';
+import { ICE_ERROR, isValidIce } from '../services/ice';
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Building2, Edit3, Package, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
@@ -34,10 +36,13 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
   const real = session?.mode === 'authorized';
   const db = real ? getSupabaseClient() : null;
 
+  const { vendor, can } = useCan();
+  const canAdd = !vendor || (isClients && can('client_write'));
+
   const reload = async () => {
     if (real) {
       if (!db) return;
-      const { data, error } = await db.from(kind).select('*').order('created_at', { ascending: false });
+      const { data, error } = vendor && !isClients ? await db.rpc('seller_articles') : await db.from(kind).select('*').order('created_at', { ascending: false });
       if (error) { notify(`Lecture impossible : ${error.message}`, 'warning'); return; }
       const rows = data.map(fromRow) as never[];
       if (isClients) setClients(rows); else setArticles(rows);
@@ -48,7 +53,7 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
       setArticles(JSON.parse(localStorage.getItem(ARTICLE_KEY) || '[]'));
     } catch { setClients([]); setArticles([]); }
   };
-  useEffect(() => { void reload(); }, [real, kind]);
+  useEffect(() => { void reload(); }, [real, kind, vendor]);
   const list = isClients ? clients : articles;
   const filtered = useMemo(() => [...list].filter((raw) => {
     const item = raw as Client & Article;
@@ -90,6 +95,7 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
   };
   const save = async (event: FormEvent) => {
     event.preventDefault();
+    if (isClients && !isValidIce(clientForm.ice)) { notify(ICE_ERROR, 'warning'); return; }
     const now = new Date().toISOString();
     if (isClients) {
       if (!clientForm.name.trim()) { notify('Le nom du client est obligatoire.', 'warning'); return; }
@@ -109,7 +115,7 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
   };
 
   return <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-    <PageHeader title={isClients ? 'Clients' : 'Articles'} subtitle={isClients ? 'Gérez vos clients et leurs coordonnées commerciales et fiscales.' : 'Gérez votre catalogue de produits et prestations.'} actions={<Button onClick={openNew}><Plus size={16}/> {isClients ? 'Nouveau client' : 'Nouvel article'}</Button>} />
+    <PageHeader title={isClients ? 'Clients' : 'Articles'} subtitle={isClients ? 'Gérez vos clients et leurs coordonnées commerciales et fiscales.' : 'Gérez votre catalogue de produits et prestations.'} actions={canAdd && <Button onClick={openNew}><Plus size={16}/> {isClients ? 'Nouveau client' : 'Nouvel article'}</Button>} />
     <div className="fp-banner"><div className="fp-banner-left"><Building2 size={18} className="fp-banner-icon"/><span><strong>{real ? 'Mode réel' : 'Mode démonstration'} :</strong> {real ? 'données enregistrées dans Supabase.' : 'données enregistrées uniquement dans ce navigateur.'}</span></div><Badge tone={real ? 'success' : 'warning'}>{real ? 'Supabase' : 'Démo'}</Badge></div>
     <Card>
       <div className="fp-list-toolbar"><div className="fp-search-box"><Search size={17}/><input className="fp-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={isClients ? 'Rechercher nom, téléphone, ICE, email…' : 'Rechercher référence, désignation, catégorie…'}/></div><select className="fp-select fp-filter-select" aria-label="Trier" value={sort} onChange={(e) => setSort(e.target.value)}><option value="recent">Plus récents</option><option value="name">Nom A → Z</option></select><select className="fp-select fp-filter-select" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="all">Tous</option>{isClients ? <><option value="individual">Particuliers</option><option value="company">Entreprises</option></> : <><option value="product">Produits</option><option value="service">Services</option></>}</select></div>
@@ -118,7 +124,7 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
           <div className="fp-empty-icon">{isClients ? <UserRound size={26} /> : <Package size={26} />}</div>
           <h2 className="fp-empty-title">{list.length ? 'Aucun résultat' : isClients ? 'Aucun client pour le moment' : 'Votre catalogue est vide'}</h2>
           <p className="fp-empty-desc">{list.length ? 'Essayez de modifier votre recherche ou votre filtre.' : isClients ? 'Ajoutez votre premier client pour commencer votre répertoire.' : 'Ajoutez votre premier produit ou service pour constituer votre catalogue.'}</p>
-          {!list.length && <Button onClick={openNew}><Plus size={16} /> Ajouter {isClients ? 'un client' : 'un article'}</Button>}
+          {!list.length && canAdd && <Button onClick={openNew}><Plus size={16} /> Ajouter {isClients ? 'un client' : 'un article'}</Button>}
         </div>
       ) : (
         <div className="fp-table-wrap">
@@ -146,7 +152,7 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
                         <td><Badge tone={item.is_active ? 'success' : 'neutral'}>{item.is_active ? 'Actif' : 'Inactif'}</Badge></td>
                       </>
                     )}
-                    <td><div className="fp-row-actions"><button title="Modifier" onClick={() => openEdit(raw)}><Edit3 size={16} /></button><button title="Supprimer" onClick={() => remove(item.id)}><Trash2 size={16} /></button></div></td>
+                    <td><div className="fp-row-actions">{canAdd && <button title="Modifier" onClick={() => openEdit(raw)}><Edit3 size={16} /></button>}{!vendor && <button title="Supprimer" onClick={() => remove(item.id)}><Trash2 size={16} /></button>}</div></td>
                   </tr>
                 );
               })}

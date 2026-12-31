@@ -1,10 +1,16 @@
+import { SellersPage } from '../pages/SellersPage';
+import { StatisticsPage } from '../pages/StatisticsPage';
+import { ReceivablesPage } from '../pages/ReceivablesPage';
+import { SuppliersPage } from '../pages/SuppliersPage';
+import { TreasuryPage } from '../pages/TreasuryPage';
+import { ExpensesPage } from '../pages/ExpensesPage';
+import { DocumentsPage } from '../pages/DocumentsPage';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { ProtectedRoute, RoleGuard } from '../components/layout/RouteGuards';
 import { DashboardPage } from '../pages/DashboardPage';
 import { ClientsArticlesPage } from '../pages/ClientsArticlesPage';
 import { LoginPage } from '../pages/LoginPage';
-import { ModulePlaceholderPage } from '../pages/ModulePlaceholderPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { SettingsPage } from '../pages/SettingsPage';
 
@@ -44,7 +50,7 @@ export function AppRouter() {
             path="factures"
             element={
               <RoleGuard moduleKey="invoices">
-                <ModulePlaceholderPage moduleKey="invoices" />
+                <DocumentsPage key="commerciale" kind="commerciale" />
               </RoleGuard>
             }
           />
@@ -52,7 +58,7 @@ export function AppRouter() {
             path="devis"
             element={
               <RoleGuard moduleKey="quotes">
-                <ModulePlaceholderPage moduleKey="quotes" />
+                <DocumentsPage key="devis" kind="devis" />
               </RoleGuard>
             }
           />
@@ -60,15 +66,31 @@ export function AppRouter() {
             path="bons-de-livraison"
             element={
               <RoleGuard moduleKey="deliveryNotes">
-                <ModulePlaceholderPage moduleKey="deliveryNotes" />
+                <DocumentsPage key="bl" kind="bl" />
               </RoleGuard>
             }
+          />
+          <Route
+            path="fournisseurs"
+            element={<RoleGuard moduleKey="suppliers"><SuppliersPage /></RoleGuard>}
+          />
+          <Route
+            path="creances"
+            element={<RoleGuard moduleKey="receivables"><ReceivablesPage /></RoleGuard>}
+          />
+          <Route
+            path="tresorerie"
+            element={<RoleGuard moduleKey="treasury"><TreasuryPage /></RoleGuard>}
+          />
+          <Route
+            path="depenses"
+            element={<RoleGuard moduleKey="expenses"><ExpensesPage /></RoleGuard>}
           />
           <Route
             path="avoirs"
             element={
               <RoleGuard moduleKey="creditNotes">
-                <ModulePlaceholderPage moduleKey="creditNotes" />
+                <DocumentsPage key="avoir" kind="avoir" />
               </RoleGuard>
             }
           />
@@ -76,7 +98,7 @@ export function AppRouter() {
             path="vendeurs"
             element={
               <RoleGuard moduleKey="vendors">
-                <ModulePlaceholderPage moduleKey="vendors" />
+                <SellersPage />
               </RoleGuard>
             }
           />
@@ -84,7 +106,7 @@ export function AppRouter() {
             path="statistiques"
             element={
               <RoleGuard moduleKey="statistics">
-                <ModulePlaceholderPage moduleKey="statistics" />
+                <StatisticsPage />
               </RoleGuard>
             }
           />

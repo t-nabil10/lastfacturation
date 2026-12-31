@@ -1,3 +1,4 @@
+import { NotificationBadge } from '../NotificationBadge';
 import { Bell, Check, ChevronDown, LogOut, Menu, Settings, Shield } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -100,6 +101,7 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
           )}
         </div>
 
+        {session?.mode === 'authorized' && session.role === 'vendor' && <NotificationBadge />}
         <div className="fp-topbar-divider" aria-hidden="true" />
 
         {/* Profile Area */}

@@ -8,6 +8,10 @@ export type ModuleKey =
   | 'quotes'
   | 'deliveryNotes'
   | 'creditNotes'
+  | 'expenses'
+  | 'suppliers'
+  | 'treasury'
+  | 'receivables'
   | 'vendors'
   | 'statistics'
   | 'settings';
