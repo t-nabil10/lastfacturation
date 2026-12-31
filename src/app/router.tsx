@@ -9,7 +9,7 @@ import { SettingsPage } from '../pages/SettingsPage';
 
 export function AppRouter() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route path="/connexion" element={<LoginPage />} />
 

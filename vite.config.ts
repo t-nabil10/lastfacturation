@@ -2,7 +2,11 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const rawBase = (process.env.VITE_BASE_PATH || '/').trim();
+const basePath = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
 export default defineConfig({
+  base: basePath,
   plugins: [
     react(),
     VitePWA({
@@ -15,27 +19,27 @@ export default defineConfig({
           'Application PWA moderne de facturation et de gestion commerciale pour les petites entreprises, auto-entrepreneurs et vendeurs au Maroc.',
         lang: 'fr',
         dir: 'ltr',
-        start_url: '/',
-        scope: '/',
+        start_url: basePath,
+        scope: basePath,
         display: 'standalone',
         orientation: 'portrait-primary',
         theme_color: '#0b1f3a',
         background_color: '#f5f7fa',
         icons: [
           {
-            src: '/icons/icon-192.png',
+            src: `${basePath}icons/icon-192.png`,
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/icon-512.png',
+            src: `${basePath}icons/icon-512.png`,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/maskable-icon-512.png',
+            src: `${basePath}icons/maskable-icon-512.png`,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
@@ -44,7 +48,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        navigateFallback: '/index.html',
+        navigateFallback: `${basePath}index.html`,
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
