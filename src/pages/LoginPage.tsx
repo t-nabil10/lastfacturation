@@ -78,7 +78,7 @@ export function LoginPage() {
                   Confidentialité & maîtrise locale
                 </p>
                 <p style={{ fontSize: 'var(--text-xs)', color: '#94a3b8', marginTop: 2 }}>
-                  Aucun stockage centralisé imposé pour vos clients, articles ou factures.
+                  Données personnelles organisées dans votre espace de gestion.
                 </p>
               </div>
             </div>
@@ -130,10 +130,10 @@ export function LoginPage() {
               <h2 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, color: 'var(--color-navy-900)' }}>
                 Accéder à votre espace
               </h2>
-              <Badge tone="teal">Phase 1</Badge>
+              <Badge tone="teal">Phase 2</Badge>
             </div>
             <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-muted)' }}>
-              Connectez-vous via votre accès autorisé ou explorez la fondation en mode démonstration.
+              Explorez l’interface en mode démonstration. La connexion Supabase sera activée après configuration du projet.
             </p>
           </div>
 
@@ -179,7 +179,7 @@ export function LoginPage() {
                 />
               </div>
               <span className="fp-hint">
-                Aucun compte email/mot de passe client n’est requis dans cette architecture.
+                La connexion réelle sera configurée avec votre compte administrateur Supabase.
               </span>
             </div>
 
@@ -231,7 +231,7 @@ export function LoginPage() {
             </Button>
 
             <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', textAlign: 'center', lineHeight: 1.45 }}>
-              État backend :{' '}
+              Configuration backend :{' '}
               <strong>
                 {env.isSupabaseConfigured ? 'Supabase configuré (clé publique)' : 'Local uniquement (non configuré)'}
               </strong>
