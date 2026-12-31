@@ -26,6 +26,7 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
   const [clientForm, setClientForm] = useState(emptyClient());
   const [articleForm, setArticleForm] = useState(emptyArticle());
   const [filter, setFilter] = useState('all');
+  const [sort, setSort] = useState('recent');
 
   const reload = () => {
     try {
@@ -35,13 +36,17 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
   };
   useEffect(() => { reload(); }, []);
   const list = isClients ? clients : articles;
-  const filtered = useMemo(() => list.filter((raw) => {
+  const filtered = useMemo(() => [...list].filter((raw) => {
     const item = raw as Client & Article;
     const haystack = isClients ? [item.name, item.company_name, item.phone, item.email, item.ice, item.if_number, item.rc_number] : [item.reference, item.designation, item.category, item.description];
     const matches = haystack.some((v) => String(v || '').toLowerCase().includes(query.toLowerCase()));
     const typeMatches = filter === 'all' || (isClients ? item.client_type === filter : item.article_type === filter);
     return matches && typeMatches;
-  }), [list, query, filter, isClients]);
+  }).sort((a, b) => {
+    if (sort === 'recent') return b.created_at.localeCompare(a.created_at);
+    const label = (r: Client | Article) => ('name' in r ? r.name : r.designation);
+    return label(a).localeCompare(label(b), 'fr');
+  }), [list, query, filter, sort, isClients]);
 
   const openNew = () => { setEditing(null); setClientForm(emptyClient()); setArticleForm(emptyArticle()); setModal(true); };
   const openEdit = (raw: Client | Article) => {
@@ -79,7 +84,7 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
     <PageHeader title={isClients ? 'Clients' : 'Articles'} subtitle={isClients ? 'Gérez vos clients et leurs coordonnées commerciales et fiscales.' : 'Gérez votre catalogue de produits et prestations.'} actions={<Button onClick={openNew}><Plus size={16}/> {isClients ? 'Nouveau client' : 'Nouvel article'}</Button>} />
     <div className="fp-banner"><div className="fp-banner-left"><Building2 size={18} className="fp-banner-icon"/><span><strong>{session?.mode === 'demo' ? 'Mode démonstration' : 'Stockage local temporaire'} :</strong> données enregistrées dans ce navigateur. Le raccordement au projet Supabase sera activé après configuration de ses identifiants.</span></div><Badge tone="warning">Non synchronisé</Badge></div>
     <Card>
-      <div className="fp-list-toolbar"><div className="fp-search-box"><Search size={17}/><input className="fp-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={isClients ? 'Rechercher nom, téléphone, ICE, email…' : 'Rechercher référence, désignation, catégorie…'}/></div><select className="fp-select fp-filter-select" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="all">Tous</option>{isClients ? <><option value="individual">Particuliers</option><option value="company">Entreprises</option></> : <><option value="product">Produits</option><option value="service">Services</option></>}</select></div>
+      <div className="fp-list-toolbar"><div className="fp-search-box"><Search size={17}/><input className="fp-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={isClients ? 'Rechercher nom, téléphone, ICE, email…' : 'Rechercher référence, désignation, catégorie…'}/></div><select className="fp-select fp-filter-select" aria-label="Trier" value={sort} onChange={(e) => setSort(e.target.value)}><option value="recent">Plus récents</option><option value="name">Nom A → Z</option></select><select className="fp-select fp-filter-select" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="all">Tous</option>{isClients ? <><option value="individual">Particuliers</option><option value="company">Entreprises</option></> : <><option value="product">Produits</option><option value="service">Services</option></>}</select></div>
       {filtered.length === 0 ? (
         <div className="fp-empty">
           <div className="fp-empty-icon">{isClients ? <UserRound size={26} /> : <Package size={26} />}</div>
@@ -133,6 +138,8 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
       <label className="fp-field"><span className="fp-label">Identifiant fiscal (IF)</span><input className="fp-input" value={clientForm.if_number} onChange={(e) => setClientForm({...clientForm, if_number: e.target.value})}/></label>
       <label className="fp-field"><span className="fp-label">Registre de commerce (RC)</span><input className="fp-input" value={clientForm.rc_number} onChange={(e) => setClientForm({...clientForm, rc_number: e.target.value})}/></label>
       <label className="fp-field"><span className="fp-label">Ville</span><input className="fp-input" value={clientForm.city} onChange={(e) => setClientForm({...clientForm, city: e.target.value})}/></label>
+      <label className="fp-field"><span className="fp-label">Pays</span><input className="fp-input" value={clientForm.country} onChange={(e) => setClientForm({...clientForm, country: e.target.value})}/></label>
+      <label className="fp-field"><span className="fp-label">Identifiant fiscal (autre)</span><input className="fp-input" value={clientForm.tax_identifier} onChange={(e) => setClientForm({...clientForm, tax_identifier: e.target.value})}/></label>
       <label className="fp-field is-full"><span className="fp-label">Adresse</span><input className="fp-input" value={clientForm.address} onChange={(e) => setClientForm({...clientForm, address: e.target.value})}/></label>
       <label className="fp-field is-full"><span className="fp-label">Notes</span><textarea className="fp-textarea" value={clientForm.notes} onChange={(e) => setClientForm({...clientForm, notes: e.target.value})}/></label>
       </div> : <div className="fp-form-grid">
