@@ -1,0 +1,18 @@
+FACTURATIONPRO V2 - PHASE 2 DEMO TEST
+
+This package includes a compatibility layer for the already-built Phase 1 interface.
+It makes the Clients and Articles sections usable in Demo Mode without Supabase.
+
+To test the published app:
+1. Replace the contents of your existing project/repository with this package.
+2. Publish it using the same GitHub Pages workflow and repository path used for Phase 1.
+3. Open the published app and sign in using Demo Mode as Admin.
+4. Click Clients in the left sidebar. Click Nouveau client (or Ajouter un client in the empty state).
+5. Save a test client. It should appear in the table. Refresh the page: it should remain.
+6. Repeat in Articles.
+
+Demo data is stored in this browser only (localStorage). It is not sent to Supabase.
+Do not use this demo storage as the only copy of real business data.
+
+Note: this compatibility layer updates the prebuilt interface without changing the original design.
+The TypeScript source implementation is also included under src/pages/ClientsArticlesPage.tsx.
