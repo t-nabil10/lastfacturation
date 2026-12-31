@@ -14,3 +14,8 @@ index.html chargeait un ancien build (assets/) + phase2-demo.js : le code de src
 ## Installation
 npm ci && npm run dev   (production : npm run build → dist/)
 Supabase : voir supabase/README.md et .env.example.
+
+## Ajout : Factures (mode démo)
+Création, lignes, remise, TVA par taux, numérotation FAC-AAAA-0001, paiements, statuts, 3 modèles, impression/PDF.
+Testé : build, une facture, un paiement partiel, PDF 1 page des 3 modèles.
+Non testé : multi-pages, modification, mobile. Pas de logo, suppression, duplication ni Supabase.

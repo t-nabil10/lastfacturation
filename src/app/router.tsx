@@ -3,6 +3,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { ProtectedRoute, RoleGuard } from '../components/layout/RouteGuards';
 import { DashboardPage } from '../pages/DashboardPage';
 import { ClientsArticlesPage } from '../pages/ClientsArticlesPage';
+import { InvoicesPage } from '../pages/InvoicesPage';
 import { LoginPage } from '../pages/LoginPage';
 import { ModulePlaceholderPage } from '../pages/ModulePlaceholderPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
@@ -44,7 +45,7 @@ export function AppRouter() {
             path="factures"
             element={
               <RoleGuard moduleKey="invoices">
-                <ModulePlaceholderPage moduleKey="invoices" />
+                <InvoicesPage />
               </RoleGuard>
             }
           />
