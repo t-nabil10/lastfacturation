@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Building2, Edit3, Package, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
 import { Badge, Button, Card, PageHeader } from '../components/ui/primitives';
+import { getSupabaseClient } from '../services/supabase/supabaseClient';
 import { useToast } from '../app/providers/ToastProvider';
 import { useAuth } from '../app/providers/AuthProvider';
 
@@ -12,6 +13,8 @@ const CLIENT_KEY = 'fp_v2_clients';
 const ARTICLE_KEY = 'fp_v2_articles';
 const emptyClient = (): Omit<Client, 'id'|'created_at'|'updated_at'> => ({ client_type: 'individual', name: '', company_name: '', tax_identifier: '', ice: '', if_number: '', rc_number: '', address: '', city: '', country: 'Maroc', phone: '', email: '', notes: '' });
 const emptyArticle = (): Omit<Article, 'id'|'created_at'|'updated_at'> => ({ reference: '', designation: '', description: '', category: '', article_type: 'product', unit: 'unité', purchase_price: '', selling_price_ht: '', vat_rate: 20, is_active: true });
+const textKeys = ['company_name','tax_identifier','ice','if_number','rc_number','address','city','phone','email','notes','reference','description','category','purchase_price','selling_price_ht'];
+const fromRow = (r: Record<string, unknown>) => { textKeys.forEach(k => { if (r[k] === null) r[k] = ''; }); return r; };
 const money = (v: number | '') => v === '' ? '—' : new Intl.NumberFormat('fr-MA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' DH';
 
 export function ClientsArticlesPage({ kind }: { kind: Kind }) {
@@ -28,13 +31,24 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('recent');
 
-  const reload = () => {
+  const real = session?.mode === 'authorized';
+  const db = real ? getSupabaseClient() : null;
+
+  const reload = async () => {
+    if (real) {
+      if (!db) return;
+      const { data, error } = await db.from(kind).select('*').order('created_at', { ascending: false });
+      if (error) { notify(`Lecture impossible : ${error.message}`, 'warning'); return; }
+      const rows = data.map(fromRow) as never[];
+      if (isClients) setClients(rows); else setArticles(rows);
+      return;
+    }
     try {
       setClients(JSON.parse(localStorage.getItem(CLIENT_KEY) || '[]'));
       setArticles(JSON.parse(localStorage.getItem(ARTICLE_KEY) || '[]'));
     } catch { setClients([]); setArticles([]); }
   };
-  useEffect(() => { reload(); }, []);
+  useEffect(() => { void reload(); }, [real, kind]);
   const list = isClients ? clients : articles;
   const filtered = useMemo(() => [...list].filter((raw) => {
     const item = raw as Client & Article;
@@ -54,13 +68,27 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
     if (isClients) setClientForm({ ...(raw as Client) }); else setArticleForm({ ...(raw as Article) });
     setModal(true);
   };
-  const remove = (id: string) => {
+  const remove = async (id: string) => {
     if (!window.confirm('Confirmer la suppression définitive de cet élément ?')) return;
+    if (real) {
+      const { error } = await db!.from(kind).delete().eq('id', id);
+      if (error) { notify(`Suppression impossible : ${error.message}`, 'warning'); return; }
+      await reload(); notify('Élément supprimé.'); return;
+    }
     const key = isClients ? CLIENT_KEY : ARTICLE_KEY;
     const next = list.filter((item) => item.id !== id);
     localStorage.setItem(key, JSON.stringify(next)); reload(); notify('Élément supprimé.');
   };
-  const save = (event: FormEvent) => {
+  const persist = async (key: string, next: unknown[]) => {
+    if (!real) { localStorage.setItem(key, JSON.stringify(next)); return true; }
+    const row: Record<string, unknown> = { ...(isClients ? clientForm : articleForm) };
+    ['id','user_id','created_at','updated_at'].forEach(k => delete row[k]);
+    ['purchase_price','selling_price_ht'].forEach(k => { if (row[k] === '') row[k] = null; });
+    const { error } = editing ? await db!.from(kind).update(row).eq('id', editing) : await db!.from(kind).insert(row);
+    if (error) notify(`Enregistrement impossible : ${error.message}`, 'warning');
+    return !error;
+  };
+  const save = async (event: FormEvent) => {
     event.preventDefault();
     const now = new Date().toISOString();
     if (isClients) {
@@ -68,21 +96,21 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
       const duplicate = clients.some((c) => c.id !== editing && c.ice && c.ice === clientForm.ice);
       if (duplicate) { notify('Un client avec cet ICE existe déjà.', 'warning'); return; }
       const next = editing ? clients.map((c) => c.id === editing ? { ...c, ...clientForm, updated_at: now } : c) : [{ ...clientForm, id: crypto.randomUUID(), created_at: now, updated_at: now }, ...clients];
-      localStorage.setItem(CLIENT_KEY, JSON.stringify(next));
+      if (!await persist(CLIENT_KEY, next)) return;
     } else {
       if (!articleForm.designation.trim()) { notify('La désignation est obligatoire.', 'warning'); return; }
       if (articleForm.selling_price_ht !== '' && Number(articleForm.selling_price_ht) < 0) { notify('Le prix de vente ne peut pas être négatif.', 'warning'); return; }
       const duplicate = articles.some((a) => a.id !== editing && a.reference && a.reference.toLowerCase() === articleForm.reference.trim().toLowerCase());
       if (duplicate) { notify('Cette référence existe déjà.', 'warning'); return; }
       const next = editing ? articles.map((a) => a.id === editing ? { ...a, ...articleForm, updated_at: now } : a) : [{ ...articleForm, id: crypto.randomUUID(), created_at: now, updated_at: now }, ...articles];
-      localStorage.setItem(ARTICLE_KEY, JSON.stringify(next));
+      if (!await persist(ARTICLE_KEY, next)) return;
     }
     reload(); setModal(false); notify(editing ? 'Modification enregistrée.' : 'Élément ajouté avec succès.');
   };
 
   return <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
     <PageHeader title={isClients ? 'Clients' : 'Articles'} subtitle={isClients ? 'Gérez vos clients et leurs coordonnées commerciales et fiscales.' : 'Gérez votre catalogue de produits et prestations.'} actions={<Button onClick={openNew}><Plus size={16}/> {isClients ? 'Nouveau client' : 'Nouvel article'}</Button>} />
-    <div className="fp-banner"><div className="fp-banner-left"><Building2 size={18} className="fp-banner-icon"/><span><strong>{session?.mode === 'demo' ? 'Mode démonstration' : 'Stockage local temporaire'} :</strong> données enregistrées dans ce navigateur. Le raccordement au projet Supabase sera activé après configuration de ses identifiants.</span></div><Badge tone="warning">Non synchronisé</Badge></div>
+    <div className="fp-banner"><div className="fp-banner-left"><Building2 size={18} className="fp-banner-icon"/><span><strong>{real ? 'Mode réel' : 'Mode démonstration'} :</strong> {real ? 'données enregistrées dans Supabase.' : 'données enregistrées uniquement dans ce navigateur.'}</span></div><Badge tone={real ? 'success' : 'warning'}>{real ? 'Supabase' : 'Démo'}</Badge></div>
     <Card>
       <div className="fp-list-toolbar"><div className="fp-search-box"><Search size={17}/><input className="fp-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={isClients ? 'Rechercher nom, téléphone, ICE, email…' : 'Rechercher référence, désignation, catégorie…'}/></div><select className="fp-select fp-filter-select" aria-label="Trier" value={sort} onChange={(e) => setSort(e.target.value)}><option value="recent">Plus récents</option><option value="name">Nom A → Z</option></select><select className="fp-select fp-filter-select" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="all">Tous</option>{isClients ? <><option value="individual">Particuliers</option><option value="company">Entreprises</option></> : <><option value="product">Produits</option><option value="service">Services</option></>}</select></div>
       {filtered.length === 0 ? (

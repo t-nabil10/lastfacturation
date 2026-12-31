@@ -3,7 +3,6 @@ import { AppShell } from '../components/layout/AppShell';
 import { ProtectedRoute, RoleGuard } from '../components/layout/RouteGuards';
 import { DashboardPage } from '../pages/DashboardPage';
 import { ClientsArticlesPage } from '../pages/ClientsArticlesPage';
-import { InvoicesPage } from '../pages/InvoicesPage';
 import { LoginPage } from '../pages/LoginPage';
 import { ModulePlaceholderPage } from '../pages/ModulePlaceholderPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
@@ -29,7 +28,7 @@ export function AppRouter() {
             path="clients"
             element={
               <RoleGuard moduleKey="clients">
-                <ClientsArticlesPage kind="clients" />
+                <ClientsArticlesPage key="clients" kind="clients" />
               </RoleGuard>
             }
           />
@@ -37,7 +36,7 @@ export function AppRouter() {
             path="articles"
             element={
               <RoleGuard moduleKey="items">
-                <ClientsArticlesPage kind="articles" />
+                <ClientsArticlesPage key="articles" kind="articles" />
               </RoleGuard>
             }
           />
@@ -45,7 +44,7 @@ export function AppRouter() {
             path="factures"
             element={
               <RoleGuard moduleKey="invoices">
-                <InvoicesPage />
+                <ModulePlaceholderPage moduleKey="invoices" />
               </RoleGuard>
             }
           />

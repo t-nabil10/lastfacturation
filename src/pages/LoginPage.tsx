@@ -139,9 +139,7 @@ export function LoginPage() {
 
           <form onSubmit={handleAuthorizedSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div className="fp-field">
-              <label htmlFor="workspace-id" className="fp-label">
-                Identifiant d’espace
-              </label>
+              <label htmlFor="workspace-id" className="fp-label">Email</label>
               <div className="fp-input-wrap">
                 <span className="fp-input-prefix" aria-hidden="true">
                   <ShieldCheck size={16} />
@@ -151,7 +149,7 @@ export function LoginPage() {
                   name="workspaceId"
                   type="text"
                   autoComplete="organization"
-                  placeholder="Ex. FP-CASA-001"
+                  placeholder="Email administrateur"
                   className="fp-input has-prefix"
                   value={workspaceId}
                   onChange={(e) => setWorkspaceId(e.target.value)}
@@ -160,9 +158,7 @@ export function LoginPage() {
             </div>
 
             <div className="fp-field">
-              <label htmlFor="access-code" className="fp-label">
-                Code d’accès appareil
-              </label>
+              <label htmlFor="access-code" className="fp-label">Mot de passe</label>
               <div className="fp-input-wrap">
                 <span className="fp-input-prefix" aria-hidden="true">
                   <KeyRound size={16} />
@@ -172,7 +168,7 @@ export function LoginPage() {
                   name="accessCode"
                   type="password"
                   autoComplete="off"
-                  placeholder="Saisissez votre code autorisé"
+                  placeholder="Mot de passe"
                   className="fp-input has-prefix"
                   value={accessCode}
                   onChange={(e) => setAccessCode(e.target.value)}

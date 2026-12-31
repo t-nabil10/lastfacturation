@@ -1,21 +1,19 @@
-# Rapport – corrections Phase 2 (mode démo)
-## Cause
-index.html chargeait un ancien build (assets/) + phase2-demo.js : le code de src/ n'était jamais exécuté.
-## Corrigé
-- index.html charge src/main.tsx ; anciens fichiers déplacés dans _ancien_build/.
-- Tri (récents / nom) ; champs Pays et Identifiant fiscal ajoutés.
-## Tests exécutés
-- npm run build : OK
-- Navigateur (mode démo), Clients et Articles : ajout + rafraîchissement, modification, recherche, suppression : OK
-- Non testés : filtres, mobile, Supabase, RLS.
-## Restant / limites
-- Phase 2 : connexion Supabase (Auth, CRUD, RLS non vérifiée), séparation réel/démo, fiche détail, pagination.
-- Phase 3 : non commencée (factures, devis, BL, avoirs, numérotation, PDF).
-## Installation
-npm ci && npm run dev   (production : npm run build → dist/)
-Supabase : voir supabase/README.md et .env.example.
+# FacturationPro V2 — Phase 2 (31/12/2026)
 
-## Ajout : Factures (mode démo)
-Création, lignes, remise, TVA par taux, numérotation FAC-AAAA-0001, paiements, statuts, 3 modèles, impression/PDF.
-Testé : build, une facture, un paiement partiel, PDF 1 page des 3 modèles.
-Non testé : multi-pages, modification, mobile. Pas de logo, suppression, duplication ni Supabase.
+## Installation
+npm ci && npm run dev (ou npm run build). Variables : voir .env.example ; .env.local est rempli.
+
+## Supabase
+1. SQL Editor : exécuter les deux fichiers de supabase/migrations dans l'ordre.
+2. Authentication : créer l'utilisateur administrateur, puis désactiver les inscriptions publiques.
+
+## Fait
+Mode Démo et CRUD Clients/Articles ; connexion Supabase (email + mot de passe) ; Clients/Articles en base en mode réel.
+
+## Tests exécutés
+Compilation OK. Navigateur (Démo) : ajout, rafraîchissement, modification, recherche, suppression pour Clients et Articles : OK.
+Non testés : connexion Supabase, migrations, RLS, filtres, tri, affichage mobile.
+
+## Limites
+Phase 3 et PDF non commencés. Pas de fiche client détaillée ni de pagination. Tableau de bord non relié à Supabase.
+Le dossier _ancien_build est l'ancienne version compilée : ne pas la publier.

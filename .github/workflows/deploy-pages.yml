@@ -37,6 +37,8 @@ jobs:
       - name: Build with dynamic base path
         env:
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          VITE_SUPABASE_URL: https://oipiofkmddfztzhuiayo.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_OJ79n2XoDWJc-q1tBRTFag_w7E3QRw6
         run: |
           npm run build
           cp dist/index.html dist/404.html

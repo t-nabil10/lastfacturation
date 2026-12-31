@@ -1,4 +1,5 @@
 import { ROLE_DEFINITIONS } from '../../config/roles';
+import { getSupabaseClient } from '../supabase/supabaseClient';
 import { readLocal, removeLocal, writeLocal } from '../storage/localStorageAdapter';
 import type { AuthSession, UserRole } from '../../types';
 
@@ -71,16 +72,19 @@ export async function requestAuthorizedAccess(
     };
   }
 
-  // Simulated short latency so UI loading states remain verifiable and smooth.
-  await new Promise((resolve) => setTimeout(resolve, 450));
-
-  return {
-    ok: false,
-    error:
-      'La validation distante (backend autorisé) n’est pas encore activée dans cette Phase 1 (Fondation). Utilisez le mode démonstration ci-dessous pour explorer l’interface et tester les rôles.',
+  const db = getSupabaseClient();
+  if (!db) return { ok: false, error: 'Supabase n’est pas configuré. Utilisez le mode démonstration.' };
+  const { data, error } = await db.auth.signInWithPassword({ email: workspaceId, password: accessCode });
+  if (error || !data.user) return { ok: false, error: 'Connexion refusée : vérifiez l’email et le mot de passe.' };
+  const session: AuthSession = {
+    id: data.user.id, displayName: data.user.email ?? 'Administrateur', role: 'admin',
+    workspaceName: 'FacturationPro', mode: 'authorized', authenticatedAt: new Date().toISOString(),
   };
+  writeLocal(SESSION_KEY, session);
+  return { ok: true, session };
 }
 
 export function clearSession(): void {
   removeLocal(SESSION_KEY);
+  void getSupabaseClient()?.auth.signOut({ scope: 'local' });
 }
