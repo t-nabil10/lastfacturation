@@ -172,7 +172,7 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
         {select('TVA', String(l.tva), (v) => edit(i, { tva: Number(v) }), [0,7,10,14,20].map((v) => [String(v), `${v} %`]))}
         {lines.length > 1 && <Button variant="secondary" onClick={() => setLines(lines.filter((_, j) => j !== i))}>Retirer la ligne</Button>}
       </div>)}
-      <div className="fp-row-actions"><Button variant="secondary" onClick={() => setLines([...lines, blank()])}>Ajouter une ligne</Button><Button disabled={!allowed} onClick={create}>{editing ? `Enregistrer ${editing.number}` : 'Créer le document'}</Button>{editing && <Button variant="secondary" onClick={reset}>Annuler</Button>}</div>
+      <div className="fp-form-actions"><Button variant="secondary" onClick={() => setLines([...lines, blank()])}>Ajouter une ligne</Button><Button disabled={!allowed} onClick={create}>{editing ? `Enregistrer ${editing.number}` : 'Créer le document'}</Button>{editing && <Button variant="secondary" onClick={reset}>Annuler</Button>}</div>
     </Card>
     <Card>{docs.filter((d) => d.kind === kind).map((d) => <div key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBlock: 8 }}>
       <strong>{d.number}</strong>

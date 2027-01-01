@@ -80,7 +80,7 @@ export function ExpensesPage() {
         {select('Statut', form.status, (v) => setForm({ ...form, status: v }), ['Payée','À payer'])}
         {field('due', 'Échéance de paiement', 'date')}<label className="fp-field"><span className="fp-label">Pièce jointe (image ou PDF, 1 Mo max)</span><input type="file" aria-label="Pièce jointe" accept="image/png,image/jpeg,application/pdf" onChange={(e) => { const file = e.target.files?.[0]; if (!file) return; if (file.size > 1048576) return notify('Fichier supérieur à 1 Mo.', 'warning'); const r = new FileReader(); r.onload = () => setForm((p) => ({ ...p, file: String(r.result), fileName: file.name })); r.readAsDataURL(file); }}/>{form.fileName && <button type="button" onClick={() => setForm({ ...form, file: '', fileName: '' })}>Retirer {form.fileName}</button>}</label>{field('reference', 'Référence')}{field('notes', 'Notes')}
       </div>
-      <div className="fp-row-actions"><Button onClick={() => void save()}>{editing ? `Enregistrer ${editing.number}` : 'Ajouter la dépense'}</Button>{editing && <Button variant="secondary" onClick={reset}>Annuler</Button>}</div>
+      <div className="fp-form-actions"><Button onClick={() => void save()}>{editing ? `Enregistrer ${editing.number}` : 'Ajouter la dépense'}</Button>{editing && <Button variant="secondary" onClick={reset}>Annuler</Button>}</div>
     </Card>
     <Card>
       <div className="fp-form-grid">

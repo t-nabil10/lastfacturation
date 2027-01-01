@@ -21,7 +21,7 @@ export function SuppliersPage() {
   return <div style={stack}>
     <PageHeader title="Fournisseurs" subtitle="Annuaire et historique des dépenses."/>
     <Card><div className="fp-form-grid">{FIELDS.map(([k, t]) => <Input key={k} label={t} value={form[k] ?? ''} set={(v) => setForm({ ...form, [k]: v })}/>)}</div>
-      <div className="fp-row-actions"><Button onClick={() => void submit()}>{form.id ? 'Enregistrer' : 'Ajouter le fournisseur'}</Button>{form.id && <Button variant="secondary" onClick={() => setForm({ id: '' })}>Annuler</Button>}</div></Card>
+      <div className="fp-form-actions"><Button onClick={() => void submit()}>{form.id ? 'Enregistrer' : 'Ajouter le fournisseur'}</Button>{form.id && <Button variant="secondary" onClick={() => setForm({ id: '' })}>Annuler</Button>}</div></Card>
     <Card><Input label="Recherche" value={q} set={setQ}/>
       {items.filter((s) => `${s.name} ${s.company} ${s.ice} ${s.city}`.toLowerCase().includes(q.toLowerCase())).map((s) => {
         const history = expenses.filter((e) => e.supplier_id === s.id);

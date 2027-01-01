@@ -58,7 +58,7 @@ export function TreasuryPage() {
         <Select label="Compte du mouvement" value={m.account} set={(account) => setM({ ...m, account })} options={acc}/>
         <Select label="Vers (transfert)" value={m.to} set={(to) => setM({ ...m, to })} options={acc}/>
         <Input label="Description" value={m.description} set={(description) => setM({ ...m, description })}/><Input label="Référence" value={m.reference} set={(reference) => setM({ ...m, reference })}/>
-      </div><div className="fp-row-actions"><Button onClick={() => void add(false)}>Ajouter le mouvement</Button><Button variant="secondary" onClick={() => void add(true)}>Transférer</Button></div></Card>
+      </div><div className="fp-form-actions"><Button onClick={() => void add(false)}>Ajouter le mouvement</Button><Button variant="secondary" onClick={() => void add(true)}>Transférer</Button></div></Card>
     <Card><div className="fp-form-grid">
         <Select label="Filtrer par compte" value={f.account} set={(account) => setF({ ...f, account })} options={[['','Tous'], ...acc]}/>
         <Select label="Filtrer par sens" value={f.dir} set={(dir) => setF({ ...f, dir })} options={[['','Tous'],['in','Entrées'],['out','Sorties']]}/>
