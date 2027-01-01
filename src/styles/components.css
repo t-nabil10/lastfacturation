@@ -1164,3 +1164,4 @@
   .fp-form-actions > * { flex:1 1 100%; }
   *:has(> .fp-tab) { flex-wrap:wrap; max-width:100%; }
 }
+.fp-data-table td .fp-label{display:none}

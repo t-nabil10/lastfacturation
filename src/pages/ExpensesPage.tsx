@@ -1,3 +1,4 @@
+import { FormModal } from '../components/ui/FormModal';
 import { useCollection } from '../services/collection';
 import { useEffect, useState } from 'react';
 import { Button, Card, PageHeader } from '../components/ui/primitives';
@@ -31,7 +32,8 @@ export function ExpensesPage() {
     if (error) notify(`Lecture impossible : ${error.message}`, 'warning'); else setItems(data.map((r) => r.data as Expense));
   };
   useEffect(() => { void load(); }, [real]);
-  const reset = () => { setForm(blank()); setEditing(null); };
+  const [modal, setModal] = useState(false);
+  const reset = () => { setModal(false); setForm(blank()); setEditing(null); };
 
   const save = async () => {
     const ht = Math.round(Number(form.ht) * 100), rate = Number(form.rate);
@@ -70,8 +72,8 @@ export function ExpensesPage() {
   const cats = [...new Set([...CATS, ...items.map((x) => x.category)])];
 
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-    <PageHeader title="Dépenses" subtitle={real ? 'Dépenses enregistrées dans Supabase.' : 'Mode démonstration : données enregistrées dans ce navigateur.'} />
-    <Card>
+    <PageHeader title="Dépenses" subtitle={real ? 'Dépenses enregistrées dans Supabase.' : 'Mode démonstration : données enregistrées dans ce navigateur.'}  actions={<Button onClick={() => { reset(); setModal(true); }}>Nouvelle dépense</Button>}/>
+    {modal && <FormModal title="Dépense" onClose={reset}>
       <datalist id="cats">{cats.map((c) => <option key={c} value={c}/>)}</datalist>
       <div className="fp-form-grid">
         {field('date', 'Date', 'date')}{field('category', 'Catégorie', 'text', 'cats')}{field('description', 'Description')}<label className="fp-field"><span className="fp-label">Fournisseur enregistré</span><select className="fp-select" aria-label="Fournisseur enregistré" value={form.supplier_id ?? ''} onChange={(e) => { const s = suppliers.find((x) => x.id === e.target.value); setForm({ ...form, supplier_id: s?.id ?? '', supplier: s?.name ?? '', supplier_ice: s?.ice ?? '' }); }}><option value="">Saisie libre</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>{field('supplier', 'Fournisseur')}{field('supplier_ice', 'ICE fournisseur')}
@@ -81,7 +83,7 @@ export function ExpensesPage() {
         {field('due', 'Échéance de paiement', 'date')}<label className="fp-field"><span className="fp-label">Pièce jointe (image ou PDF, 1 Mo max)</span><input type="file" aria-label="Pièce jointe" accept="image/png,image/jpeg,application/pdf" onChange={(e) => { const file = e.target.files?.[0]; if (!file) return; if (file.size > 1048576) return notify('Fichier supérieur à 1 Mo.', 'warning'); const r = new FileReader(); r.onload = () => setForm((p) => ({ ...p, file: String(r.result), fileName: file.name })); r.readAsDataURL(file); }}/>{form.fileName && <button type="button" onClick={() => setForm({ ...form, file: '', fileName: '' })}>Retirer {form.fileName}</button>}</label>{field('reference', 'Référence')}{field('notes', 'Notes')}
       </div>
       <div className="fp-form-actions"><Button onClick={() => void save()}>{editing ? `Enregistrer ${editing.number}` : 'Ajouter la dépense'}</Button>{editing && <Button variant="secondary" onClick={reset}>Annuler</Button>}</div>
-    </Card>
+    </FormModal>}
     <Card>
       <div className="fp-form-grid">
         {input('Recherche', f.q, (q) => setF({ ...f, q }))}{select('Filtrer par catégorie', f.category, (category) => setF({ ...f, category }), cats, 'Toutes')}
@@ -89,12 +91,13 @@ export function ExpensesPage() {
       </div>
       <p><strong>HT : {money(total(shown.map((x) => Number(x.ht))))} DH · TVA : {money(total(shown.map((x) => x.vat)))} DH · TTC : {money(total(shown.map((x) => x.ttc)))} DH</strong></p>
       <Button variant="secondary" onClick={exportCsv} disabled={!shown.length}>Exporter CSV</Button>
-      {shown.slice(Math.min(page, Math.max(0, Math.ceil(shown.length / 20) - 1)) * 20).slice(0, 20).map((x) => <div key={x.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBlock: 8 }}>
-        <span style={{ marginRight: 'auto' }}><strong>{x.number}</strong> · {x.date} · {x.category} · {x.description} · {money(x.ttc)} DH · {x.status}</span>
+<div className="fp-table-wrap"><table className="fp-data-table"><thead><tr><th>Numéro</th><th>Date</th><th>Catégorie</th><th>Description</th><th>TTC</th><th>Statut</th><th>Actions</th></tr></thead><tbody>
+      {shown.slice(Math.min(page, Math.max(0, Math.ceil(shown.length / 20) - 1)) * 20).slice(0, 20).map((x) => <tr key={x.id}><td><span className="fp-primary-cell">{x.number}</span></td><td>{x.date}</td><td>{x.category}</td><td>{x.description}</td><td>{money(x.ttc)} DH</td><td>{x.status}</td><td>
         {x.file && <a href={x.file} download={x.fileName}>Pièce jointe</a>}
-        <Button variant="secondary" onClick={() => { const { id: _i, number: _n, vat: _v, ttc: _t, created_at: _c, ...rest } = x; setForm({ ...blank(), ...rest }); setEditing(x); window.scrollTo(0, 0); }}>Modifier</Button>
+        <Button variant="secondary" onClick={() => { const { id: _i, number: _n, vat: _v, ttc: _t, created_at: _c, ...rest } = x; setForm({ ...blank(), ...rest }); setEditing(x); setModal(true); }}>Modifier</Button>
         <Button variant="secondary" onClick={() => void remove(x)}>Supprimer</Button>
-      </div>)}
+      </td></tr>)}
+</tbody></table></div>
       {shown.length > 20 && <p><Button variant="secondary" disabled={!page} onClick={() => setPage(page - 1)}>Précédent</Button> {page + 1}/{Math.ceil(shown.length / 20)} <Button variant="secondary" disabled={(page + 1) * 20 >= shown.length} onClick={() => setPage(page + 1)}>Suivant</Button></p>}
       {!shown.length && <p>Aucune dépense.</p>}
     </Card>

@@ -1,6 +1,7 @@
+import { Copy, Download, Edit3, Eye, FileText, Plus, Search, Stamp, Trash2, Wallet } from 'lucide-react';
 import { useCan } from '../services/permissions';
 import { ICE_ERROR, isValidIce } from '../services/ice';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Button, Card, PageHeader } from '../components/ui/primitives';
 import { useAuth } from '../app/providers/AuthProvider';
 import { useToast } from '../app/providers/ToastProvider';
@@ -47,6 +48,9 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
   const allowed = can({ commerciale: 'invoice_create', devis: 'quote_create', bl: 'bl_create', avoir: 'credit_create' }[kind]);
   const [docs, setDocs] = useState<Doc[]>(() => (real ? [] : read<Doc>(store)));
   const [editing, setEditing] = useState<Doc | null>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [paying, setPaying] = useState('');
   const [remise, setRemise] = useState('0');
   const [echeance, setEcheance] = useState('');
   const [pay, setPay] = useState<Record<string, { amount: string; method: string; reference: string }>>({});
@@ -85,8 +89,8 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
   const remaining = (d: Doc, all = docs) => sum([d.totalTTC, -credited(d.id, all), ...(d.payments ?? []).map((p) => -p.amount)]);
   const payStatus = (d: Doc) => { const r = remaining(d); return r <= 0 ? 'Payée' : d.echeance && d.echeance < today() ? 'En retard' : r < d.totalTTC ? 'Partiellement payée' : 'Non payée'; };
   const locked = (d: Doc) => !!d.payments?.length || d.status === 'Converti' || docs.some((x) => x.sourceId === d.id);
-  const reset = () => { setEditing(null); setLines([blank()]); setClientId(''); setSource(''); setRemise('0'); setEcheance(''); };
-  const startEdit = (d: Doc) => { setEditing(d); setClientId(d.clientId ?? ''); setSource(d.sourceId ?? ''); setRemise(String(d.remise ?? 0)); setEcheance(d.echeance ?? ''); setModel(d.model);
+  const reset = () => { setOpen(false); setEditing(null); setLines([blank()]); setClientId(''); setSource(''); setRemise('0'); setEcheance(''); };
+  const startEdit = (d: Doc) => { setOpen(true); setEditing(d); setClientId(d.clientId ?? ''); setSource(d.sourceId ?? ''); setRemise(String(d.remise ?? 0)); setEcheance(d.echeance ?? ''); setModel(d.model);
     setLines(d.lines.map((l) => ({ designation: l.designation, quantite: String(l.quantite), prixHT: String(l.prixHT), tva: l.tva }))); window.scrollTo(0, 0); };
   const pickSource = (id: string) => { setSource(id); const d = docs.find((x) => x.id === id); if (!d) return; setClientId(d.clientId ?? ''); setRemise(String(d.remise ?? 0));
     setLines(d.lines.map((l) => ({ designation: l.designation, quantite: String(l.quantite), prixHT: String(l.prixHT), tva: l.tva }))); };
@@ -156,9 +160,43 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
   const select = (label: string, value: string, set: (v: string) => void, options: [string, string][]) =>
     <label className="fp-field"><span className="fp-label">{label}</span><select className="fp-select" aria-label={label} value={value} onChange={(e) => set(e.target.value)}>{options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>;
 
+  const ofKind = docs.filter((d) => d.kind === kind);
+  const clientName = (d: Doc) => String((d.client as { nom?: string })?.nom ?? '');
+  const shown = ofKind.filter((d) => `${d.number} ${clientName(d)}`.toLowerCase().includes(query.toLowerCase()));
+  const icon = (label: string, node: React.ReactNode, on: () => void) => <button type="button" title={label} aria-label={label} onClick={on}>{node}</button>;
+
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-    <PageHeader title={KINDS[kind][0]} subtitle={real ? 'Documents enregistrés dans Supabase.' : 'Mode démonstration : documents enregistrés dans ce navigateur.'} />
+    <PageHeader title={KINDS[kind][0]} subtitle={real ? 'Documents enregistrés dans Supabase.' : 'Mode démonstration : documents enregistrés dans ce navigateur.'} actions={<Button disabled={!allowed} onClick={() => { reset(); setOpen(true); }}><Plus size={16}/> Nouveau</Button>} />
     <Card>
+      <div className="fp-list-toolbar"><div className="fp-search-box"><Search size={17}/><input className="fp-input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher numéro, client…"/></div></div>
+      {!shown.length ? <div className="fp-empty"><div className="fp-empty-icon"><FileText size={26}/></div><h2 className="fp-empty-title">{ofKind.length ? 'Aucun résultat' : 'Aucun document pour le moment'}</h2></div> :
+      <div className="fp-table-wrap"><table className="fp-data-table"><thead><tr><th>Numéro</th><th>Client</th><th>Date</th><th>Total TTC</th><th>{kind === 'commerciale' ? 'Paiement' : 'Statut'}</th><th>Actions</th></tr></thead><tbody>
+        {shown.map((d) => <Fragment key={d.id}><tr>
+          <td><span className="fp-primary-cell">{d.number}</span></td><td>{clientName(d)}</td><td>{d.date}</td><td className="tabular-nums">{d.totalTTC.toFixed(2)} DH</td>
+          <td>{kind === 'commerciale' ? <>{payStatus(d)}<div className="fp-secondary-cell">reste {Math.max(0, remaining(d)).toFixed(2)} DH</div></> : select('Statut', d.status ?? STATUS[kind][0], (v) => void put([{ ...d, status: v }], docs), STATUS[kind].filter((v) => v !== 'Converti' || d.status === v).map((v) => [v, v]))}</td>
+          <td><div className="fp-row-actions">
+            {!locked(d) && !vendor && icon('Modifier', <Edit3 size={16}/>, () => startEdit(d))}
+            {icon('Aperçu', <Eye size={16}/>, () => void pdf(d, true, false))}
+            {icon('PDF avec cachet', <Stamp size={16}/>, () => void pdf(d, true, true))}
+            {icon('Sans cachet', <Download size={16}/>, () => void pdf(d, false, true))}
+            {kind === 'commerciale' && icon('Paiements', <Wallet size={16}/>, () => setPaying(paying === d.id ? '' : d.id))}
+            {kind === 'devis' && can('quote_create') && icon('Dupliquer', <Copy size={16}/>, () => void put([{ ...d, id: crypto.randomUUID(), number: nextNumber(docs, 'devis'), date: today(), status: 'Brouillon' }], docs))}
+            {!locked(d) && !vendor && kind !== 'commerciale' && icon('Supprimer', <Trash2 size={16}/>, () => void remove(d))}
+          </div>{kind === 'devis' && d.status === 'Accepté' && can('quote_convert') && <Button onClick={() => void convert(d)}>Convertir en facture</Button>}</td>
+        </tr>
+      {paying === d.id && <tr><td colSpan={6}><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, width: '100%' }}>
+        {(d.payments ?? []).map((p, i) => <small key={i} style={{ width: '100%' }}>{p.date} · {p.amount.toFixed(2)} DH · {p.method} {p.reference}</small>)}
+        {remaining(d) > 0 && can('payment_record') && <>{([['amount','Montant'],['reference','Référence']] as const).map(([k, t]) => <input key={k} className="fp-input" style={{ width: 130 }} aria-label={t} placeholder={t} value={pay[d.id]?.[k] ?? ''} onChange={(e) => setPay({ ...pay, [d.id]: { ...(pay[d.id] ?? NOPAY), [k]: e.target.value } })}/>)}
+        {select('Mode', pay[d.id]?.method ?? 'Espèces', (v) => setPay({ ...pay, [d.id]: { ...(pay[d.id] ?? NOPAY), method: v } }), ['Espèces','Chèque','Virement','Effet','Carte'].map((v) => [v, v]))}
+        <Button onClick={() => void addPayment(d)}>Ajouter paiement</Button></>}
+      </div></td></tr>}
+        </Fragment>)}
+      </tbody></table></div>}
+      <div className="fp-table-footer">{shown.length} document(s) affiché(s)</div>
+    </Card>
+    {open && <div className="fp-modal-backdrop" role="presentation"><section className="fp-modal" role="dialog" aria-modal="true" aria-label={KINDS[kind][0]}>
+      <header className="fp-modal-header"><div><h2>{editing ? `Modifier ${editing.number}` : `Nouveau : ${KINDS[kind][0]}`}</h2></div></header>
+      <div className="fp-modal-content" style={{ overflowY: 'auto', maxHeight: '65vh' }}>
       <div className="fp-form-grid">
         {select('Client', clientId, setClientId, [['', '— Choisir —'], ...clients.map((c): [string, string] => [c.id, c.company_name || c.name])])}
         {select('Modèle', model, setModel, MODELS.map((m) => [m, m]))}
@@ -172,25 +210,9 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
         {select('TVA', String(l.tva), (v) => edit(i, { tva: Number(v) }), [0,7,10,14,20].map((v) => [String(v), `${v} %`]))}
         {lines.length > 1 && <Button variant="secondary" onClick={() => setLines(lines.filter((_, j) => j !== i))}>Retirer la ligne</Button>}
       </div>)}
-      <div className="fp-form-actions"><Button variant="secondary" onClick={() => setLines([...lines, blank()])}>Ajouter une ligne</Button><Button disabled={!allowed} onClick={create}>{editing ? `Enregistrer ${editing.number}` : 'Créer le document'}</Button>{editing && <Button variant="secondary" onClick={reset}>Annuler</Button>}</div>
-    </Card>
-    <Card>{docs.filter((d) => d.kind === kind).map((d) => <div key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBlock: 8 }}>
-      <strong>{d.number}</strong>
-      <span style={{ marginRight: 'auto' }}>{String((d.client as { nom?: string })?.nom ?? '')} · {d.totalTTC.toFixed(2)} DH{kind === 'commerciale' && ` · ${payStatus(d)} · reste ${Math.max(0, remaining(d)).toFixed(2)} DH`}</span>
-      {kind !== 'commerciale' && select('Statut', d.status ?? STATUS[kind][0], (v) => void put([{ ...d, status: v }], docs), STATUS[kind].filter((v) => v !== 'Converti' || d.status === v).map((v) => [v, v]))}
-      {!locked(d) && !vendor && <Button variant="secondary" onClick={() => startEdit(d)}>Modifier</Button>}
-      {!locked(d) && !vendor && kind !== 'commerciale' && <Button variant="secondary" onClick={() => void remove(d)}>Supprimer</Button>}
-      {kind === 'devis' && d.status === 'Accepté' && can('quote_convert') && <Button onClick={() => void convert(d)}>Convertir en facture</Button>}
-      {kind === 'devis' && can('quote_create') && <Button variant="secondary" onClick={() => void put([{ ...d, id: crypto.randomUUID(), number: nextNumber(docs, 'devis'), date: today(), status: 'Brouillon' }], docs)}>Dupliquer</Button>}
-      <Button variant="secondary" onClick={() => pdf(d, true, false)}>Aperçu</Button>
-      <Button onClick={() => pdf(d, true, true)}>PDF avec cachet</Button>
-      <Button variant="secondary" onClick={() => pdf(d, false, true)}>Sans cachet</Button>
-      {kind === 'commerciale' && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, width: '100%' }}>
-        {(d.payments ?? []).map((p, i) => <small key={i} style={{ width: '100%' }}>{p.date} · {p.amount.toFixed(2)} DH · {p.method} {p.reference}</small>)}
-        {remaining(d) > 0 && can('payment_record') && <>{([['amount','Montant'],['reference','Référence']] as const).map(([k, t]) => <input key={k} className="fp-input" style={{ width: 130 }} aria-label={t} placeholder={t} value={pay[d.id]?.[k] ?? ''} onChange={(e) => setPay({ ...pay, [d.id]: { ...(pay[d.id] ?? NOPAY), [k]: e.target.value } })}/>)}
-        {select('Mode', pay[d.id]?.method ?? 'Espèces', (v) => setPay({ ...pay, [d.id]: { ...(pay[d.id] ?? NOPAY), method: v } }), ['Espèces','Chèque','Virement','Effet','Carte'].map((v) => [v, v]))}
-        <Button onClick={() => void addPayment(d)}>Ajouter paiement</Button></>}
-      </div>}
-    </div>)}{!docs.some((d) => d.kind === kind) && <p>Aucun document pour le moment.</p>}</Card>
+        <Button variant="secondary" onClick={() => setLines([...lines, blank()])}>Ajouter une ligne</Button>
+      </div>
+      <footer className="fp-modal-footer"><Button variant="secondary" onClick={reset}>Annuler</Button><Button disabled={!allowed} onClick={create}>{editing ? 'Enregistrer' : 'Créer le document'}</Button></footer>
+    </section></div>}
   </div>;
 }
