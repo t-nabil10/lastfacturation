@@ -1,0 +1,16 @@
+/* Une seule police et les mêmes couleurs sur toutes les pages */
+:root { --font-display: var(--font-sans); }
+body, button, input, select, textarea, table, h1, h2, h3, h4 { font-family: var(--font-sans); }
+button, input, select, textarea { font-size: var(--text-sm); }
+h2 { font-size: 1.05rem; font-weight: 700; color: var(--color-text-primary); }
+h3 { font-size: .95rem; font-weight: 700; color: var(--color-text-primary); }
+table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+th { text-align: left; font-size: .75rem; font-weight: 700; color: var(--color-text-secondary); background: var(--color-surface-subtle); padding: 10px 12px; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--color-border); }
+.fp-field .fp-label, .fp-label { font-size: .8rem; font-weight: 600; color: var(--color-text-secondary); }
+input[type='checkbox'] { accent-color: var(--color-teal-600); }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--color-teal-400); outline-offset: 1px; }
+input[type='file']::file-selector-button { font: inherit; border: 1px solid var(--color-border-strong); background: var(--color-surface); border-radius: 8px; padding: 6px 12px; margin-right: 8px; }
+.enc-client { border-left: 5px solid; padding: 12px; margin-bottom: 14px; background: var(--color-surface-subtle); border-radius: 8px; overflow-x: auto; }
+.enc-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-weight: 700; }
+.enc-tag { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: .75rem; font-weight: 700; }

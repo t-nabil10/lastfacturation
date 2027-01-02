@@ -1,3 +1,4 @@
+import { pdfName } from '../components/documents/fileName';
 import { PreviewModal } from '../components/documents/PreviewModal';
 import { pdfUrl } from '../components/documents/printDoc';
 import { Copy, Download, Edit3, Eye, FileText, Plus, Search, Stamp, Trash2, Wallet } from 'lucide-react';
@@ -158,7 +159,7 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
     setRenderContext({ withStamps, stamps: cachet ? { societe: { cachet: { data: cachet } } } : {} });
     localStorage.removeItem('fp_modele');
     const url = URL.createObjectURL(new Blob([renderInvoices([{ ...doc, entrepreneurId: 'societe', logoId: logo ? 'societe' : 'none' }], '', 'qr')], { type: 'application/pdf' }));
-    if (download) { const a = document.createElement('a'); a.href = url; a.download = `${doc.number}.pdf`; a.click(); } else window.open(url, '_blank');
+    if (download) { const a = document.createElement('a'); a.href = url; a.download = pdfName(doc); a.click(); } else window.open(url, '_blank');
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
 

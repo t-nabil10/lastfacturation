@@ -16,20 +16,32 @@ export function Notifications() {
   const db = session?.mode === 'authorized' ? getSupabaseClient() : null;
   const vendor = session?.role === 'vendor';
 
+  const seen = (): string[] => { try { return JSON.parse(localStorage.getItem('fp_v2_seen_orders') || '[]'); } catch { return []; } };
+
   const load = async () => {
     if (!db) return;
     const r = vendor
       ? await db.from('seller_notifications').select('*').order('created_at', { ascending: false }).limit(20)
       : await db.from('seller_orders').select('*').eq('status', 'en attente').order('created_at', { ascending: false });
+    const pay = vendor ? null : await db.from('seller_payments').select('*').eq('status', 'en attente');
     setError(r.error?.message ?? '');
-    setNotes((r.data ?? []).map((n) => ({ id: String(n.id), text: vendor ? n.message : `Nouvelle demande : ${n.client_name}`, date: String(n.created_at).slice(0, 10), unread: vendor ? !n.read_at : true })));
+    setNotes((r.data ?? []).map((n) => ({ id: String(n.id), text: vendor ? n.message : `Nouvelle demande : ${n.client_name}`, date: String(n.created_at).slice(0, 10), unread: vendor ? !n.read_at : !seen().includes(String(n.id)) })).concat((pay?.data ?? []).map((p) => ({ id: String(p.id), text: `Encaissement à valider : ${p.amount} DH`, date: String(p.created_at).slice(0, 10), unread: !seen().includes(String(p.id)) }))));
   };
   useEffect(() => { void load(); const t = setInterval(() => void load(), 20000); return () => clearInterval(t); }, [db, vendor]);
   const count = notes.filter((n) => n.unread).length;
+  // Le compteur repart à zéro dès que la liste est ouverte.
   const toggle = async () => {
-    setOpen(!open);
-    if (!open) await load();
-    else if (vendor && db && count) { await db.from('seller_notifications').update({ read_at: new Date().toISOString() }).is('read_at', null); await load(); }
+    if (open) return setOpen(false);
+    setOpen(true);
+    if (!db) return;
+    if (vendor) {
+      const { error: e } = await db.from('seller_notifications').update({ read_at: new Date().toISOString() }).is('read_at', null);
+      if (e) return setError(e.message);
+      await load();
+    } else {
+      localStorage.setItem('fp_v2_seen_orders', JSON.stringify(notes.map((n) => n.id)));
+      setNotes(notes.map((n) => ({ ...n, unread: false })));
+    }
   };
 
   return <div className="fp-dropdown-anchor">

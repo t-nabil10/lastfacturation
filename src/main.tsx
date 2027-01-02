@@ -5,6 +5,7 @@ import './styles/tokens.css';
 import './styles/global.css';
 import './styles/layout.css';
 import './styles/components.css';
+import './styles/theme.css';
 import { App } from './app/App';
 
 createRoot(document.getElementById('root')!).render(

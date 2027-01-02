@@ -6,6 +6,8 @@ import { FormModal } from '../components/ui/FormModal';
 import { loadCompany } from '../components/documents/company';
 import { getSupabaseClient } from '../services/supabase/supabaseClient';
 import { nextNumber, totals, type Doc } from './DocumentsPage';
+import { Encaissements } from '../components/Encaissements';
+import { PaymentsToValidate } from '../components/PaymentsToValidate';
 import { PreviewModal } from '../components/documents/PreviewModal';
 import { SellerArticles } from '../components/SellerArticles';
 import { pdfUrl, printDoc } from '../components/documents/printDoc';
@@ -105,6 +107,8 @@ export function OrdersPage() {
           {sent.map((d) => <Button key={d.id} variant="secondary" onClick={() => void download(d)}>PDF {d.number}</Button>)}</td>
       </tr>; })}
     </tbody></table></div>}</Card>
+    {vendor && <Card><Encaissements docs={data.docs} /></Card>}
+    {!vendor && <Card><PaymentsToValidate docs={data.docs} onDone={() => void reload()} /></Card>}
     {!vendor && <Card><SellerArticles /></Card>}
     {preview && <PreviewModal files={preview.files} onBack={() => setPreview(null)} onConfirm={() => void validate()} />}
     {modal && <FormModal title="Nouvelle commande" onClose={() => setModal(false)}><div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

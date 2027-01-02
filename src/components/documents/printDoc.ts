@@ -1,3 +1,4 @@
+import { pdfName } from './fileName';
 import { loadCompany } from './company';
 // @ts-ignore
 import { renderInvoices, registerLogos, setRenderContext } from '../../pdf/pdf-generator.js';
@@ -15,6 +16,6 @@ export const pdfUrl = (doc: any, withStamps: boolean) => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const printDoc = (doc: any, withStamps: boolean, download: boolean) => {
   const url = pdfUrl(doc, withStamps);
-  if (download) { const a = document.createElement('a'); a.href = url; a.download = `${doc.number}.pdf`; a.click(); } else window.open(url, '_blank');
+  if (download) { const a = document.createElement('a'); a.href = url; a.download = pdfName(doc); a.click(); } else window.open(url, '_blank');
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 };
