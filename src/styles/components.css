@@ -1165,17 +1165,3 @@
   *:has(> .fp-tab) { flex-wrap:wrap; max-width:100%; }
 }
 .fp-data-table td .fp-label{display:none}
-
-/* Cartes sans structure interne : même respiration que Clients */
-.fp-card[class="fp-card"]:not(:has(> .fp-card-header, > .fp-card-body, > .fp-list-toolbar)) { padding: var(--space-5); }
-.fp-card .fp-field { margin-bottom: var(--space-2); }
-
-/* Téléphone : présentation type application */
-@media (max-width: 640px) {
-  .fp-data-table thead { display: none; }
-  .fp-data-table, .fp-data-table tbody, .fp-data-table tr, .fp-data-table td { display: block; width: 100%; min-width: 0; }
-  .fp-data-table tr { border: 1px solid var(--color-border); border-radius: var(--radius-lg); margin: 0 0 var(--space-3); padding: var(--space-2) 0; }
-  .fp-data-table td { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); border: 0; padding: 6px var(--space-3); text-align: right; white-space: normal; }
-  .fp-data-table td[data-label]::before { content: attr(data-label); font-weight: 600; color: var(--color-text-secondary, #64748b); text-align: left; }
-  .fp-page-header .fp-btn, .fp-modal-footer .fp-btn { min-height: 44px; }
-}

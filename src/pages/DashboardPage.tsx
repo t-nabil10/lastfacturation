@@ -20,6 +20,7 @@ function AdminDashboard() {
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+      <Reminders />
       <PageHeader
         title="Tableau de bord"
         subtitle={`Bienvenue dans ${settings.company.companyName || 'votre espace FacturationPro'} · Profil ${roleInfo.label}`}
@@ -40,7 +41,6 @@ function AdminDashboard() {
           </>
         }
       />
-      <Reminders />
 
       {settings.preferences.showDemoBanner && <DemoBanner />}
 
