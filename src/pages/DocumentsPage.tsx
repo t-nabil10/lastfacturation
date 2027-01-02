@@ -15,13 +15,13 @@ type Kind = keyof typeof KINDS;
 const MODELS = ['pro','simple','modern','sobre','azur','ardoise','emeraude','bordeaux','prune','tuiles'];
 type Line = { designation: string; quantite: string; prixHT: string; tva: number };
 type Pay = { date: string; amount: number; method: string; reference: string };
-type Doc = { id: string; kind: Kind; number: string; date: string; model: string; totalTTC: number; lines: (Omit<Line, 'quantite' | 'prixHT'> & { quantite: number; prixHT: number; totalHT: number })[];
+export type Doc = { id: string; kind: Kind; number: string; date: string; model: string; totalTTC: number; lines: (Omit<Line, 'quantite' | 'prixHT'> & { quantite: number; prixHT: number; totalHT: number })[];
   clientId?: string; sourceId?: string; status?: string; echeance?: string; remise?: number; payments?: Pay[]; exonere?: boolean; [k: string]: unknown };
 const STATUS: Record<Kind, string[]> = { commerciale: [], devis: ['Brouillon','Envoyé','Accepté','Refusé','Expiré','Converti'], bl: ['Brouillon','Préparé','Livré','Annulé'], avoir: ['Brouillon','Validé','Annulé'] };
 const NOPAY = { amount: '', method: 'Espèces', reference: '' };
 const today = () => new Date().toLocaleDateString('en-CA');
 const sum = (list: number[]) => list.reduce((a, b) => a + Math.round(b * 100), 0) / 100;
-function totals(lines: Line[], remise: number, exonere: boolean) {
+export function totals(lines: Line[], remise: number, exonere: boolean) {
   const bases = new Map<number, number>();
   const out = lines.map((l) => {
     const cents = Math.round(Math.round(Number(l.prixHT) * 100) * Number(l.quantite)), tva = exonere ? 0 : l.tva;
@@ -33,7 +33,7 @@ function totals(lines: Line[], remise: number, exonere: boolean) {
   return { lines: out, tva, grossHT, totalHT, totalTTC: sum([totalHT, ...tva.map((t) => t.amount)]), remise,
     commercialDiscount: remise > 0 ? { amount: sum([grossHT, -totalHT]), type: 'percent', value: remise, label: 'remise' } : undefined };
 }
-const nextNumber = (all: Doc[], kind: Kind) => {
+export const nextNumber = (all: Doc[], kind: Kind) => {
   const prefix = `${KINDS[kind][1]}-${today().slice(0, 4)}-`;
   return prefix + String(Math.max(0, ...all.filter((d) => d.number.startsWith(prefix)).map((d) => Number(d.number.slice(prefix.length)))) + 1).padStart(4, '0');
 };

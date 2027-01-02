@@ -36,8 +36,8 @@ export function ClientsArticlesPage({ kind }: { kind: Kind }) {
   const real = session?.mode === 'authorized';
   const db = real ? getSupabaseClient() : null;
 
-  const { vendor, can } = useCan();
-  const canAdd = !vendor || (isClients && can('client_write'));
+  const { vendor } = useCan();
+  const canAdd = !vendor;
 
   const reload = async () => {
     if (real) {

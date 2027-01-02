@@ -13,6 +13,7 @@ export type ModuleKey =
   | 'treasury'
   | 'receivables'
   | 'vendors'
+  | 'orders'
   | 'statistics'
   | 'settings';
 

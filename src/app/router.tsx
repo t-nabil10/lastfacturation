@@ -1,3 +1,4 @@
+import { OrdersPage } from '../pages/OrdersPage';
 import { SellersPage } from '../pages/SellersPage';
 import { StatisticsPage } from '../pages/StatisticsPage';
 import { ReceivablesPage } from '../pages/ReceivablesPage';
@@ -94,6 +95,7 @@ export function AppRouter() {
               </RoleGuard>
             }
           />
+          <Route path="demandes" element={<RoleGuard moduleKey="orders"><OrdersPage /></RoleGuard>} />
           <Route
             path="vendeurs"
             element={

@@ -28,6 +28,7 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
       'treasury',
       'receivables',
       'vendors',
+      'orders',
       'statistics',
       'settings',
     ],
@@ -54,8 +55,8 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     id: 'vendor',
     label: 'Vendeur',
     shortLabel: 'Vendeur',
-    description: 'Accès terrain aux clients, articles, factures, devis et livraisons.',
-    allowedModules: ['dashboard','clients','items','invoices','quotes','deliveryNotes','creditNotes'],
+    description: 'Demandes de documents pour ses clients attribués.',
+    allowedModules: ['dashboard','clients','items'],
     badgeTone: 'info',
   },
 };

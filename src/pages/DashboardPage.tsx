@@ -1,4 +1,4 @@
-import { SellerHome } from '../components/SellerHome';
+import { OrdersPage } from './OrdersPage';
 import { Reminders } from '../components/Reminders';
 import { Settings2, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -20,7 +20,6 @@ function AdminDashboard() {
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      <Reminders />
       <PageHeader
         title="Tableau de bord"
         subtitle={`Bienvenue dans ${settings.company.companyName || 'votre espace FacturationPro'} · Profil ${roleInfo.label}`}
@@ -41,6 +40,7 @@ function AdminDashboard() {
           </>
         }
       />
+      <Reminders />
 
       {settings.preferences.showDemoBanner && <DemoBanner />}
 
@@ -64,6 +64,6 @@ function AdminDashboard() {
 
 export function DashboardPage() {
   const { session } = useAuth();
-  if (session?.role === 'vendor' && session.mode === 'authorized') return <><PageHeader title="Mon espace" subtitle={session.displayName}/><SellerHome/></>;
+  if (session?.role === 'vendor' && session.mode === 'authorized') return <OrdersPage />;
   return <AdminDashboard />;
 }

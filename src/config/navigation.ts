@@ -176,6 +176,17 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     plannedFeatures: [],
   },
   {
+    key: 'orders',
+    label: 'Demandes vendeurs',
+    path: '/demandes',
+    icon: UserCog,
+    group: 'management',
+    status: 'ready',
+    phaseLabel: 'Phase 5',
+    description: 'Validation des demandes des vendeurs.',
+    plannedFeatures: [],
+  },
+  {
     key: 'vendors',
     label: 'Gestion des vendeurs',
     path: '/vendeurs',
