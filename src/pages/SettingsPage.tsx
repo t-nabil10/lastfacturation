@@ -105,7 +105,6 @@ export function SettingsPage() {
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      <CompanyCard />
       <PageHeader
         title="Paramètres"
         subtitle="Configurez votre profil d’entreprise, vos préférences et le format de devise marocain."
@@ -116,6 +115,7 @@ export function SettingsPage() {
           </Button>
         }
       />
+      <CompanyCard />
 
       <div className="fp-banner" role="note">
         <div className="fp-banner-left">
