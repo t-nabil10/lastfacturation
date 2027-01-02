@@ -59,7 +59,7 @@ export function OrdersPage() {
     if (!company.nom || !c) return notify('Société (Paramètres) ou client manquant.', 'warning');
     const lines = (o.lines as Item[]).map((i) => {
       const a = data.articles.find((x) => x.id === i.article_id);
-      return a && { designation: a.designation + (i.offert ? ' (Offert)' : ''), quantite: i.qty, prixHT: i.offert ? '0' : String(a.selling_price_ht), tva: Number(a.vat_rate) };
+      return a && { unite: a.unit ?? '', designation: a.designation + (i.offert ? ' (Offert)' : ''), quantite: i.qty, prixHT: i.offert ? '0' : String(a.selling_price_ht), tva: Number(a.vat_rate) };
     });
     if (lines.some((l) => !l)) return notify('Un article demandé n’existe plus.', 'warning');
     const docs = String(o.kind).split(',').map((kk, n) => {
@@ -85,7 +85,7 @@ export function OrdersPage() {
     await db.from('seller_notifications').insert({ seller_id: o.seller_id, message: `Documents disponibles : ${saved}.` });
     setBusy(''); notify(`${saved} envoyé au vendeur.`); void reload();
   };
-  const refuse = async (o: Row) => { await db.from('seller_orders').update({ status: 'refusée' }).eq('id', o.id); void reload(); };
+  const refuse = async (o: Row) => { await db.from('seller_orders').update({ status: 'refusée' }).eq('id', o.id); await db.from('seller_notifications').insert({ seller_id: o.seller_id, message: `Demande refusée : ${o.client_name}.` }); void reload(); };
   const download = async (d: Doc) => {
     const { data: s } = await db.from('company_settings').select('data').maybeSingle();
     if (s?.data) localStorage.setItem('fp_v2_company', JSON.stringify(s.data));

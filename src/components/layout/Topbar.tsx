@@ -1,5 +1,5 @@
-import { NotificationBadge } from '../NotificationBadge';
-import { Bell, Check, ChevronDown, LogOut, Menu, Settings, Shield } from 'lucide-react';
+import { Notifications } from '../Notifications';
+import { Check, ChevronDown, LogOut, Menu, Settings, Shield } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../app/providers/AuthProvider';
@@ -68,40 +68,8 @@ export function Topbar({ onOpenMobileMenu }: TopbarProps) {
       <div className="fp-topbar-right" ref={actionsRef}>
         <Badge tone={roleInfo.badgeTone}>{roleInfo.shortLabel}</Badge>
 
-        {/* Notifications Placeholder */}
-        <div className="fp-dropdown-anchor">
-          <button
-            type="button"
-            className={`fp-icon-btn${openMenu === 'notifications' ? ' is-active' : ''}`}
-            onClick={() =>
-              setOpenMenu((prev) => (prev === 'notifications' ? null : 'notifications'))
-            }
-            aria-label="Notifications"
-            aria-expanded={openMenu === 'notifications'}
-          >
-            <Bell size={18} strokeWidth={1.9} />
-            <span className="fp-notif-dot" aria-hidden="true" />
-          </button>
+        <Notifications />
 
-          {openMenu === 'notifications' && (
-            <div className="fp-dropdown-panel" style={{ width: 300 }}>
-              <div className="fp-dropdown-header">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>
-                    Notifications
-                  </span>
-                  <Badge tone="neutral">À venir</Badge>
-                </div>
-              </div>
-              <div style={{ padding: '14px 12px', fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', lineHeight: 1.55 }}>
-                Le centre de notifications (échéances de factures, rappels locaux et alertes
-                de mise à jour) sera activé lors d’une phase ultérieure.
-              </div>
-            </div>
-          )}
-        </div>
-
-        {session?.mode === 'authorized' && session.role === 'vendor' && <NotificationBadge />}
         <div className="fp-topbar-divider" aria-hidden="true" />
 
         {/* Profile Area */}

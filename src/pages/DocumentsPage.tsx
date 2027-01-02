@@ -15,7 +15,7 @@ import { renderInvoices, registerLogos, setRenderContext } from '../pdf/pdf-gene
 const KINDS = { commerciale: ['Factures','FA'], devis: ['Devis','DEV'], bl: ['Bons de livraison','BL'], avoir: ['Avoirs','AVR'] } as const;
 type Kind = keyof typeof KINDS;
 const MODELS = ['pro','simple','modern','sobre','azur','ardoise','emeraude','bordeaux','prune','tuiles'];
-type Line = { designation: string; quantite: string; prixHT: string; tva: number };
+type Line = { designation: string; quantite: string; prixHT: string; tva: number; unite?: string };
 type Pay = { date: string; amount: number; method: string; reference: string };
 export type Doc = { id: string; kind: Kind; number: string; date: string; model: string; totalTTC: number; lines: (Omit<Line, 'quantite' | 'prixHT'> & { quantite: number; prixHT: number; totalHT: number })[];
   clientId?: string; sourceId?: string; status?: string; echeance?: string; remise?: number; payments?: Pay[]; exonere?: boolean; [k: string]: unknown };
@@ -28,7 +28,7 @@ export function totals(lines: Line[], remise: number, exonere: boolean) {
   const out = lines.map((l) => {
     const cents = Math.round(Math.round(Number(l.prixHT) * 100) * Number(l.quantite)), tva = exonere ? 0 : l.tva;
     bases.set(tva, (bases.get(tva) ?? 0) + cents);
-    return { designation: l.designation, quantite: Number(l.quantite), prixHT: Number(l.prixHT), tva, totalHT: cents / 100 };
+    return { designation: l.designation, unite: l.unite ?? '', quantite: Number(l.quantite), prixHT: Number(l.prixHT), tva, totalHT: cents / 100 };
   });
   const tva = [...bases].map(([rate, gross]) => { const base = Math.round(gross * (100 - remise) / 100); return { rate, base: base / 100, amount: Math.round(base * rate / 100) / 100 }; });
   const grossHT = sum(out.map((l) => l.totalHT)), totalHT = sum(tva.map((t) => t.base));
@@ -94,9 +94,9 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
   const locked = (d: Doc) => !!d.payments?.length || d.status === 'Converti' || docs.some((x) => x.sourceId === d.id);
   const reset = () => { setOpen(false); setEditing(null); setLines([blank()]); setClientId(''); setSource(''); setRemise('0'); setEcheance(''); };
   const startEdit = (d: Doc) => { setOpen(true); setEditing(d); setClientId(d.clientId ?? ''); setSource(d.sourceId ?? ''); setRemise(String(d.remise ?? 0)); setEcheance(d.echeance ?? ''); setModel(d.model);
-    setLines(d.lines.map((l) => ({ designation: l.designation, quantite: String(l.quantite), prixHT: String(l.prixHT), tva: l.tva }))); window.scrollTo(0, 0); };
+    setLines(d.lines.map((l) => ({ designation: l.designation, quantite: String(l.quantite), unite: String((l as { unite?: string }).unite ?? ''), prixHT: String(l.prixHT), tva: l.tva }))); window.scrollTo(0, 0); };
   const pickSource = (id: string) => { setSource(id); const d = docs.find((x) => x.id === id); if (!d) return; setClientId(d.clientId ?? ''); setRemise(String(d.remise ?? 0));
-    setLines(d.lines.map((l) => ({ designation: l.designation, quantite: String(l.quantite), prixHT: String(l.prixHT), tva: l.tva }))); };
+    setLines(d.lines.map((l) => ({ designation: l.designation, quantite: String(l.quantite), unite: String((l as { unite?: string }).unite ?? ''), prixHT: String(l.prixHT), tva: l.tva }))); };
   const remove = async (d: Doc) => {
     if (!window.confirm(`Supprimer ${d.number} ?`)) return;
     if (real) { const { error } = await getSupabaseClient()!.from('documents').delete().eq('id', d.id); if (error) return notify(error.message, 'warning'); }
@@ -210,8 +210,8 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
         {(kind === 'avoir' || kind === 'bl') && select(kind === 'bl' ? 'Devis ou facture (optionnel)' : 'Facture liée', source, pickSource, [['', '— Choisir —'], ...docs.filter((d) => d.kind === 'commerciale' || (kind === 'bl' && d.kind === 'devis')).map((d): [string, string] => [d.id, d.number])])}
       </div>
       {lines.map((l, i) => <div className="fp-form-grid" key={i} style={{ marginBlock: 12 }}>
-        {select('Article', '', (id) => { const a = articles.find((x) => x.id === id); if (a) edit(i, { designation: a.designation, prixHT: String(a.selling_price_ht ?? ''), tva: Number(a.vat_rate) }); }, [['', 'Saisie libre'], ...articles.map((a): [string, string] => [a.id, a.designation])])}
-        {([['designation','Désignation','text'],['quantite','Quantité','number'],['prixHT','Prix unitaire HT','number']] as const).map(([k, t, type]) => <label className="fp-field" key={k}><span className="fp-label">{t}</span><input className="fp-input" aria-label={t} type={type} min="0" value={l[k]} onChange={(e) => edit(i, { [k]: e.target.value })}/></label>)}
+        {select('Article', '', (id) => { const a = articles.find((x) => x.id === id); if (a) edit(i, { designation: a.designation, unite: a.unit ?? '', prixHT: String(a.selling_price_ht ?? ''), tva: Number(a.vat_rate) }); }, [['', 'Saisie libre'], ...articles.map((a): [string, string] => [a.id, a.designation])])}
+        {([['designation','Désignation','text'],['quantite','Quantité','number'],['unite','Unité','text'],['prixHT','Prix unitaire HT','number']] as const).map(([k, t, type]) => <label className="fp-field" key={k}><span className="fp-label">{t}</span><input className="fp-input" aria-label={t} type={type} min="0" value={l[k]} onChange={(e) => edit(i, { [k]: e.target.value })}/></label>)}
         {select('TVA', String(l.tva), (v) => edit(i, { tva: Number(v) }), [0,7,10,14,20].map((v) => [String(v), `${v} %`]))}
         {lines.length > 1 && <Button variant="secondary" onClick={() => setLines(lines.filter((_, j) => j !== i))}>Retirer la ligne</Button>}
       </div>)}
