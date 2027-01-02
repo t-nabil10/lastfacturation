@@ -93,13 +93,13 @@ class Doc {
   stamps(v, x0, w, y0, y1) {
     const S = CTX.withStamps === false ? null : CTX.stamps[v.entrepreneurId]; if (!S) return;
     const items = ['cachet', 'signature'].filter(k => S[k] && LOGOS[S[k].id]).map(k => [k, S[k]]); if (!items.length) return;
-    const MAXW = { cachet: 78, signature: 110 }, MAXH = { cachet: 78, signature: 56 }, mid = (y0 + y1) / 2, slot = w / items.length;
+    const MAXW = { cachet: 127.6, signature: 110 }, MAXH = { cachet: 127.6, signature: 56 }, mid = (y0 + y1) / 2, slot = w / items.length;
     items.forEach(([k, im], i) => {
-      let bw = Math.min(slot - 6, MAXW[k]), bh = bw * im.h / im.w;
+      let bw = k === 'cachet' ? MAXW[k] : Math.min(slot - 6, MAXW[k]) /* cachet : 4,5 cm */, bh = bw * im.h / im.w;
       if (bh > MAXH[k]) { bh = MAXH[k]; bw = bh * im.w / im.h; }
       this.image(
         x0 + slot * i + (slot - bw) / 2,
-        mid - bh / 2 - (k === 'cachet' ? 5.5 : 0),
+        k === 'cachet' ? Math.min(mid - bh / 2 - 5.5, 786 - bh) : mid - bh / 2,
         bw,
         bh,
         im.id

@@ -1,3 +1,5 @@
+import { PreviewModal } from '../components/documents/PreviewModal';
+import { pdfUrl } from '../components/documents/printDoc';
 import { Copy, Download, Edit3, Eye, FileText, Plus, Search, Stamp, Trash2, Wallet } from 'lucide-react';
 import { useCan } from '../services/permissions';
 import { ICE_ERROR, isValidIce } from '../services/ice';
@@ -10,7 +12,7 @@ import { loadCompany } from '../components/documents/company';
 // @ts-expect-error module JavaScript fourni
 import { renderInvoices, registerLogos, setRenderContext } from '../pdf/pdf-generator.js';
 
-const KINDS = { commerciale: ['Factures','FAC'], devis: ['Devis','DEV'], bl: ['Bons de livraison','BL'], avoir: ['Avoirs','AVR'] } as const;
+const KINDS = { commerciale: ['Factures','FA'], devis: ['Devis','DEV'], bl: ['Bons de livraison','BL'], avoir: ['Avoirs','AVR'] } as const;
 type Kind = keyof typeof KINDS;
 const MODELS = ['pro','simple','modern','sobre','azur','ardoise','emeraude','bordeaux','prune','tuiles'];
 type Line = { designation: string; quantite: string; prixHT: string; tva: number };
@@ -49,6 +51,7 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
   const [docs, setDocs] = useState<Doc[]>(() => (real ? [] : read<Doc>(store)));
   const [editing, setEditing] = useState<Doc | null>(null);
   const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState('');
   const [query, setQuery] = useState('');
   const [paying, setPaying] = useState('');
   const [remise, setRemise] = useState('0');
@@ -126,7 +129,7 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
   }, [real]);
 
   const edit = (i: number, patch: Partial<Line>) => setLines(lines.map((l, j) => j === i ? { ...l, ...patch } : l));
-  const create = async () => {
+  const create = async (confirmed = false) => {
     const all = await fetchDocs(); if (!all) return;
     const company = loadCompany(), c = clients.find((x) => x.id === clientId), src = all.find((d) => d.id === source);
     const keep = editing && (!c || editing.clientId === clientId);
@@ -142,6 +145,8 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
         entrepreneur: { ...company, logo: undefined, cachet: undefined, prenom: '', showEmail: true }, legal: exonere ? 'TVA non applicable' : '' }),
       ...t, model, echeance, exonere, clientId: keep ? editing!.clientId : clientId, sourceId: source || undefined, avoirDeNumero: src?.number, avoirDeDate: src?.date,
       client: keep ? editing!.client : { nom: c!.company_name || c!.name, adresse: [c!.address, c!.city].filter(Boolean).join(', '), ice: c!.ice, identifiantFiscal: c!.if_number, registreCommerce: c!.rc_number, telephone: c!.phone } };
+    if (!confirmed) { setPreview(pdfUrl(doc, true)); return; }
+    setPreview('');
     const iceOf = (p: unknown) => (p as { ice?: string } | undefined)?.ice;
     if (!isValidIce(iceOf(doc.client)) || !isValidIce(iceOf(doc.entrepreneur))) return notify(ICE_ERROR, 'warning');
     if (await put([doc], all)) { reset(); notify(`${doc.number} enregistré.`); }
@@ -212,7 +217,8 @@ export function DocumentsPage({ kind }: { kind: Kind }) {
       </div>)}
         <Button variant="secondary" onClick={() => setLines([...lines, blank()])}>Ajouter une ligne</Button>
       </div>
-      <footer className="fp-modal-footer"><Button variant="secondary" onClick={reset}>Annuler</Button><Button disabled={!allowed} onClick={create}>{editing ? 'Enregistrer' : 'Créer le document'}</Button></footer>
+      <footer className="fp-modal-footer"><Button variant="secondary" onClick={reset}>Annuler</Button><Button disabled={!allowed} onClick={() => void create()}>Prévisualiser</Button></footer>
     </section></div>}
+    {preview && <PreviewModal files={[{ name: 'le document', url: preview }]} onBack={() => setPreview('')} onConfirm={() => void create(true)} />}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { SellerArticles } from '../components/SellerArticles';
 import { Fragment } from 'react';
 import { FormModal } from '../components/ui/FormModal';
 import { SellerClients } from '../components/SellerClients';
@@ -57,7 +58,7 @@ export function SellersPage() {
 <div className="fp-table-wrap"><table className="fp-data-table"><thead><tr><th>Code</th><th>Nom</th><th>Email</th><th>Statut</th><th>Actions</th></tr></thead><tbody>
       {sellers.filter((s) => `${s.full_name} ${s.code} ${s.email} ${s.status}`.toLowerCase().includes(q.toLowerCase())).map((s) => <Fragment key={s.user_id}>
         <tr><td><span className="fp-primary-cell">{s.code}</span></td><td>{s.full_name}</td><td>{s.email}</td><td>{s.status}</td><td><Button variant="secondary" onClick={() => setOpen(open === s.user_id ? '' : s.user_id)}>Gérer</Button></td></tr>
-        {open === s.user_id && <tr><td colSpan={5}>
+        {open === s.user_id && <tr><td colSpan={5}><SellerArticles sellerId={s.user_id} />
           <p>{s.phone} · {s.address} {s.city} · créé le {s.created_at.slice(0, 10)}</p>
           <div style={line}>{['actif','suspendu','désactivé'].map((st) => <Button key={st} variant="secondary" disabled={s.status === st} onClick={async () => done((await db!.from('sellers').update({ status: st }).eq('user_id', s.user_id)).error, 'Statut mis à jour.')}>{st}</Button>)}
             <Button variant="secondary" onClick={() => { setEditing(s.user_id); setForm({ ...empty, ...s }); setModal(true); }}>Modifier</Button></div>
